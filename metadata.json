@@ -1,0 +1,6 @@
+{
+  "name": "SIGNATURE QR GENERATOR",
+  "description": "Sistem Pembuat Tanda Tangan Digital, Generator QR Code Unik, dan Verifikasi Keaslian Dokumen untuk Administrasi Sekolah & Madrasah.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

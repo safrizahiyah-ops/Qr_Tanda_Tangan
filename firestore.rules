@@ -1,0 +1,307 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Reusable Hardened Global Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 150 && email.matches('^[^/\\s@]+@[^/\\s@]+\\.[^/\\s@]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'dmkepegasuhanasrama@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email)) &&
+        get(/databases/$(database)/documents/adminEmails/$(request.auth.token.email)).data.isActive == true
+      );
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email)) &&
+        get(/databases/$(database)/documents/adminEmails/$(request.auth.token.email)).data.role == 'super_admin' &&
+        get(/databases/$(database)/documents/adminEmails/$(request.auth.token.email)).data.isActive == true
+      );
+    }
+
+    // ---- Validation Blueprints (verbatim from firebase-blueprint.json) ----
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['super_admin', 'operator']
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSignatureRecord(data) {
+      return data.keys().hasAll([
+          'id', 'registrationNumber', 'token', 'signerName', 'signerTitle', 'institution',
+          'nip', 'documentTitle', 'documentNumber', 'method', 'inkColor', 'lineWidth',
+          'fontFamily', 'signatureDataUrl', 'status', 'verificationCount', 'ownerId',
+          'createdByName', 'createdByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'registrationNumber', 'token', 'signerName', 'signerTitle', 'institution',
+          'nip', 'documentTitle', 'documentNumber', 'method', 'inkColor', 'lineWidth',
+          'fontFamily', 'signatureDataUrl', 'status', 'verificationCount', 'ownerId',
+          'createdByName', 'createdByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 4 && data.id.size() <= 80 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.registrationNumber is string && data.registrationNumber.size() >= 3 && data.registrationNumber.size() <= 64
+        && data.token is string && data.token.size() >= 8 && data.token.size() <= 64 && data.token.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.signerName is string && data.signerName.size() >= 2 && data.signerName.size() <= 120
+        && data.signerTitle is string && data.signerTitle.size() >= 2 && data.signerTitle.size() <= 120
+        && data.institution is string && data.institution.size() >= 2 && data.institution.size() <= 160
+        && data.nip is string && data.nip.size() <= 60
+        && data.documentTitle is string && data.documentTitle.size() <= 200
+        && data.documentNumber is string && data.documentNumber.size() <= 80
+        && data.method in ['draw', 'upload', 'type']
+        && data.inkColor is string && data.inkColor.size() <= 20
+        && (data.lineWidth is int || data.lineWidth is float) && data.lineWidth >= 0 && data.lineWidth <= 30
+        && data.fontFamily is string && data.fontFamily.size() <= 60
+        && data.signatureDataUrl is string && data.signatureDataUrl.size() >= 20 && data.signatureDataUrl.size() <= 200000
+        && data.signatureDataUrl.matches('^data:image/(png|jpeg|webp);base64,.*')
+        && data.status in ['active', 'inactive']
+        && (data.verificationCount is int || data.verificationCount is float) && data.verificationCount >= 0
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdByName is string && data.createdByName.size() <= 120
+        && data.createdByEmail is string && data.createdByEmail.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationToken(data) {
+      return data.keys().hasAll([
+          'token', 'registrationNumber', 'signerName', 'signerTitle', 'institution',
+          'documentTitle', 'documentNumber', 'status', 'ownerId', 'issuedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'token', 'registrationNumber', 'signerName', 'signerTitle', 'institution',
+          'documentTitle', 'documentNumber', 'status', 'ownerId', 'issuedAt', 'updatedAt'
+        ])
+        && data.token is string && data.token.size() >= 8 && data.token.size() <= 64 && data.token.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.registrationNumber is string && data.registrationNumber.size() >= 3 && data.registrationNumber.size() <= 64
+        && data.signerName is string && data.signerName.size() >= 2 && data.signerName.size() <= 120
+        && data.signerTitle is string && data.signerTitle.size() >= 2 && data.signerTitle.size() <= 120
+        && data.institution is string && data.institution.size() >= 2 && data.institution.size() <= 160
+        && data.documentTitle is string && data.documentTitle.size() <= 200
+        && data.documentNumber is string && data.documentNumber.size() <= 80
+        && data.status in ['active', 'inactive']
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.issuedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'action', 'targetId', 'targetLabel', 'details', 'actorId', 'actorName', 'actorEmail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'action', 'targetId', 'targetLabel', 'details', 'actorId', 'actorName', 'actorEmail', 'createdAt'
+        ])
+        && data.action in [
+          'CREATE_SIGNATURE', 'UPDATE_SIGNATURE', 'TOGGLE_STATUS', 'DELETE_SIGNATURE',
+          'VERIFY_QR', 'CREATE_ADMIN', 'UPDATE_ADMIN', 'DELETE_ADMIN', 'EXPORT_DATA', 'UPDATE_SETTINGS'
+        ]
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 160
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 400
+        && data.actorId is string && data.actorId.size() >= 1 && data.actorId.size() <= 128 && data.actorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.actorName is string && data.actorName.size() <= 120
+        && data.actorEmail is string && data.actorEmail.size() <= 150
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+          'institutionName', 'institutionSubtitle', 'institutionAddress', 'city', 'institutionLogoUrl', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'institutionName', 'institutionSubtitle', 'institutionAddress', 'city', 'institutionLogoUrl', 'updatedBy', 'updatedAt'
+        ])
+        && data.institutionName is string && data.institutionName.size() >= 2 && data.institutionName.size() <= 160
+        && data.institutionSubtitle is string && data.institutionSubtitle.size() <= 160
+        && data.institutionAddress is string && data.institutionAddress.size() <= 240
+        && data.city is string && data.city.size() <= 80
+        && data.institutionLogoUrl is string && data.institutionLogoUrl.size() <= 200000
+        && (data.institutionLogoUrl == '' || data.institutionLogoUrl.matches('^data:image/(png|jpeg|webp);base64,.*'))
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- 1. AdminEmails / RBAC Registry (PII restricted; keyed by lowercase email) ----
+    match /adminEmails/{email} {
+      allow get: if isValidEmail(email) && (
+        (isVerified() && request.auth.token.email == email) ||
+        isSuperAdmin()
+      );
+      allow list: if isSuperAdmin();
+      allow create: if isValidEmail(email)
+        && isVerified()
+        && isValidAdminUser(incoming())
+        && incoming().email == email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isBootstrappedAdmin() && request.auth.token.email == email && incoming().role == 'super_admin')
+        );
+      allow update: if isValidEmail(email)
+        && isVerified()
+        && isValidAdminUser(incoming())
+        && isSuperAdmin()
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'isActive', 'updatedAt']);
+      allow delete: if isValidEmail(email)
+        && isSuperAdmin()
+        && email != 'dmkepegasuhanasrama@gmail.com'
+        && email != request.auth.token.email;
+    }
+
+    // ---- 2. Private Signatures (Admin-Only; contains transparent PNG signature image) ----
+    match /signatures/{signatureId} {
+      allow get: if isValidId(signatureId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(signatureId)
+        && isVerified()
+        && isValidSignatureRecord(incoming())
+        && incoming().id == signatureId
+        && incoming().ownerId == request.auth.uid
+        && incoming().verificationCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/verifications/$(incoming().token));
+      allow update: if isValidId(signatureId)
+        && isVerified()
+        && isValidSignatureRecord(incoming())
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().token == existing().token
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update signer metadata or document info
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'signerName', 'signerTitle', 'institution', 'nip',
+            'documentTitle', 'documentNumber', 'updatedAt'
+          ]) ||
+          // Action: Toggle active / inactive status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          // Action: Replace signature image
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'signatureDataUrl', 'method', 'inkColor', 'lineWidth', 'fontFamily', 'updatedAt'
+          ]) ||
+          // Action: Increment verification counter by 1
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['verificationCount', 'updatedAt']) &&
+            incoming().verificationCount == existing().verificationCount + 1
+          )
+        );
+      allow delete: if isValidId(signatureId) && isSuperAdmin();
+    }
+
+    // ---- 3. Public QR Verification Tokens (Zero signature images, zero PII, no public list) ----
+    match /verifications/{token} {
+      allow get: if isValidId(token);
+      allow list: if isAdmin();
+      allow create: if isValidId(token)
+        && isVerified()
+        && isValidVerificationToken(incoming())
+        && incoming().token == token
+        && incoming().ownerId == request.auth.uid
+        && incoming().issuedAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(token)
+        && isVerified()
+        && isValidVerificationToken(incoming())
+        && isAdmin()
+        && incoming().token == existing().token
+        && incoming().ownerId == existing().ownerId
+        && incoming().issuedAt == existing().issuedAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'signerName', 'signerTitle', 'institution', 'documentTitle', 'documentNumber', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+      allow delete: if isValidId(token) && isSuperAdmin();
+    }
+
+    // ---- 4. Immutable Audit Logs (Admin-Only) ----
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isVerified()
+        && isValidAuditLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ---- 5. Institution Settings ----
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && settingId == 'appConfig'
+        && isVerified()
+        && isValidAppSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isSuperAdmin();
+      allow update: if isValidId(settingId)
+        && settingId == 'appConfig'
+        && isVerified()
+        && isValidAppSettings(incoming())
+        && isSuperAdmin()
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'institutionName', 'institutionSubtitle', 'institutionAddress', 'city', 'institutionLogoUrl', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

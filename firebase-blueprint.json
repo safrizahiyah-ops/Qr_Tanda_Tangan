@@ -1,0 +1,374 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator or operator profile with role-based access control keyed by email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Google account email address (lowercase).",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Operator full name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "operator"],
+          "description": "RBAC role controlling access to user management and deletion."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the operator account is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last updated timestamp."
+        }
+      },
+      "required": ["email", "displayName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "SignatureRecord": {
+      "title": "SignatureRecord",
+      "description": "Private signature record containing signer metadata and compressed transparent PNG signature image.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registrationNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "token": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "signerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "signerTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "institution": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "nip": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "documentTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "documentNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "method": {
+          "type": "string",
+          "enum": ["draw", "upload", "type"]
+        },
+        "inkColor": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "lineWidth": {
+          "type": "number"
+        },
+        "fontFamily": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "signatureDataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 200000,
+          "description": "Optimized transparent PNG data URL stored strictly in private admin-only collection."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "verificationCount": {
+          "type": "number"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdByEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "registrationNumber",
+        "token",
+        "signerName",
+        "signerTitle",
+        "institution",
+        "nip",
+        "documentTitle",
+        "documentNumber",
+        "method",
+        "inkColor",
+        "lineWidth",
+        "fontFamily",
+        "signatureDataUrl",
+        "status",
+        "verificationCount",
+        "ownerId",
+        "createdByName",
+        "createdByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VerificationToken": {
+      "title": "VerificationToken",
+      "description": "Publicly lookup-able verification metadata keyed by unguessable QR token. Strictly excludes signature images and private PII.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registrationNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "signerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "signerTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "institution": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "documentTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "documentNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "token",
+        "registrationNumber",
+        "signerName",
+        "signerTitle",
+        "institution",
+        "documentTitle",
+        "documentNumber",
+        "status",
+        "ownerId",
+        "issuedAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable chronological record of signature creations, edits, status changes, deletions, exports, and verifications.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "CREATE_SIGNATURE",
+            "UPDATE_SIGNATURE",
+            "TOGGLE_STATUS",
+            "DELETE_SIGNATURE",
+            "VERIFY_QR",
+            "CREATE_ADMIN",
+            "UPDATE_ADMIN",
+            "DELETE_ADMIN",
+            "EXPORT_DATA",
+            "UPDATE_SETTINGS"
+          ]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "details": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "action",
+        "targetId",
+        "targetLabel",
+        "details",
+        "actorId",
+        "actorName",
+        "actorEmail",
+        "createdAt"
+      ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Institution defaults for generated cards and documents.",
+      "type": "object",
+      "properties": {
+        "institutionName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "institutionSubtitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "institutionAddress": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "institutionLogoUrl": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Optimized PNG/JPEG/WEBP data URL of the madrasah logo displayed at the center of QR codes."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "institutionName",
+        "institutionSubtitle",
+        "institutionAddress",
+        "city",
+        "institutionLogoUrl",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/adminEmails/{email}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized operator and super admin access registry keyed by lowercase email."
+    },
+    "/signatures/{signatureId}": {
+      "schema": { "$ref": "#/entities/SignatureRecord" },
+      "description": "Private digital signature records restricted strictly to authenticated admins."
+    },
+    "/verifications/{token}": {
+      "schema": { "$ref": "#/entities/VerificationToken" },
+      "description": "Public single-document QR verification tokens containing zero signature images or private PII."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable activity and security audit history readable only by authorized admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Institution configuration document for PDF ID cards and defaults."
+    }
+  }
+}

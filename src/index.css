@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-gold-50: #FBF8F0;
+  --color-gold-100: #F4ECD6;
+  --color-gold-200: #E7D5A3;
+  --color-gold-400: #C8A13E;
+  --color-gold-500: #B48A2C;
+  --color-gold-600: #916D1D;
+  --color-gold-700: #6E5114;
+}
+
+@layer base {
+  html, body {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: #F4F7F5;
+    color: #111C16;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: #047857;
+  }
+}
+
+/* Subtle checkerboard background strictly for transparent signature PNG previews */
+.signature-checkerboard {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #EEF2EF 25%, transparent 25%),
+    linear-gradient(-45deg, #EEF2EF 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #EEF2EF 75%),
+    linear-gradient(-45deg, transparent 75%, #EEF2EF 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+
+/* Print layout for Kartu Identitas Tanda Tangan QR Code */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-card-container {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid;
+  }
+}
