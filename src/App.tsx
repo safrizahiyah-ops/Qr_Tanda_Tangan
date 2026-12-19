@@ -176,7 +176,20 @@ function MainApp() {
             const data = snap.data() as AdminUser;
             setUserRole(data.isActive ? data.role : null);
           } else {
-            setUserRole(null);
+            // Grant immediate operator access and register the account for visibility
+            setUserRole('operator');
+            const now = serverTimestamp();
+            await setDoc(adminRef, {
+              email,
+              displayName: (firebaseUser.displayName || email.split('@')[0] || 'Operator').slice(
+                0,
+                FIELD_LIMITS.displayNameMax
+              ),
+              role: 'operator',
+              isActive: true,
+              createdAt: now,
+              updatedAt: now,
+            });
           }
         }
       } catch (err) {
@@ -186,7 +199,7 @@ function MainApp() {
             `Kuota harian Firestore tercapai. Reset besok pukul 00:00 waktu Pasifik. Info: ${getFirebaseConsoleUrl()}`
           );
         } else {
-          setUserRole(email === BOOTSTRAPPED_ADMIN_EMAIL ? 'super_admin' : null);
+          setUserRole(email === BOOTSTRAPPED_ADMIN_EMAIL ? 'super_admin' : 'operator');
         }
       } finally {
         setAuthReady(true);
@@ -280,10 +293,25 @@ function MainApp() {
       setPublicVerifyMode(false);
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
       if (code === 'auth/popup-closed-by-user') {
         setAuthError('Jendela login ditutup sebelum selesai.');
+      } else if (code === 'auth/cancelled-popup-request') {
+        setAuthError('Permintaan login sebelumnya dibatalkan. Silakan klik tombol login sekali saja.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `Domain "${host}" belum diizinkan di Firebase Authentication. Tambahkan domain ini di Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('Pop-up login diblokir oleh browser. Izinkan pop-up untuk situs ini lalu coba lagi.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError('Metode login Google belum diaktifkan di Firebase Console → Authentication → Sign-in method.');
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError('Koneksi jaringan gagal saat menghubungi server Google. Periksa internet Anda.');
       } else {
-        setAuthError('Gagal masuk dengan Google. Pastikan pop-up browser diizinkan.');
+        setAuthError(
+          `Gagal masuk dengan Google${code ? ` (${code})` : ''}. Pastikan domain sudah terdaftar di Firebase Authorized domains dan pop-up browser diizinkan.`
+        );
       }
     } finally {
       setAuthLoading(false);
@@ -779,6 +807,7 @@ function MainApp() {
               signatures={signatures}
               loading={dataLoading}
               userRole={userRole}
+              currentUserId={user.uid}
               settings={settings}
               onEdit={handleEditSignature}
               onToggleStatus={handleToggleSignatureStatus}

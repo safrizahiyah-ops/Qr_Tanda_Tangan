@@ -133,36 +133,34 @@ export function AuditAndAccessView({
           Riwayat Aktivitas
         </button>
         {userRole === 'super_admin' && (
-          <>
-            <button
-              type="button"
-              onClick={() => setSubTab('access')}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                subTab === 'access'
-                  ? 'bg-emerald-800 text-white'
-                  : 'text-slate-600 hover:text-emerald-900'
-              }`}
-            >
-              <Users className="h-3.5 w-3.5" />
-              Hak Akses Pengguna
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsForm(settings);
-                setSubTab('settings');
-              }}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                subTab === 'settings'
-                  ? 'bg-emerald-800 text-white'
-                  : 'text-slate-600 hover:text-emerald-900'
-              }`}
-            >
-              <Building2 className="h-3.5 w-3.5" />
-              Profil Instansi
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => setSubTab('access')}
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              subTab === 'access'
+                ? 'bg-emerald-800 text-white'
+                : 'text-slate-600 hover:text-emerald-900'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            Hak Akses Pengguna
+          </button>
         )}
+        <button
+          type="button"
+          onClick={() => {
+            setSettingsForm(settings);
+            setSubTab('settings');
+          }}
+          className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+            subTab === 'settings'
+              ? 'bg-emerald-800 text-white'
+              : 'text-slate-600 hover:text-emerald-900'
+          }`}
+        >
+          <Building2 className="h-3.5 w-3.5" />
+          Profil Instansi
+        </button>
       </div>
 
       {/* Tab 1: Audit History */}
@@ -352,7 +350,7 @@ export function AuditAndAccessView({
       )}
 
       {/* Tab 3: Institution Settings */}
-      {subTab === 'settings' && userRole === 'super_admin' && (
+      {subTab === 'settings' && (
         <form
           onSubmit={handleSaveSettingsSubmit}
           className="max-w-2xl bg-white border border-[#DCE5DF] rounded-xl p-6 space-y-4"

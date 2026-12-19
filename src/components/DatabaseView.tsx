@@ -35,6 +35,7 @@ interface DatabaseViewProps {
   signatures: SignatureRecord[];
   loading: boolean;
   userRole: UserRole;
+  currentUserId: string;
   settings: Omit<AppSettings, 'updatedBy' | 'updatedAt'>;
   onEdit: (
     record: SignatureRecord,
@@ -96,6 +97,7 @@ export function DatabaseView({
   signatures,
   loading,
   userRole,
+  currentUserId,
   settings,
   onEdit,
   onToggleStatus,
@@ -405,7 +407,7 @@ export function DatabaseView({
                         >
                           <Power className="h-4 w-4" />
                         </button>
-                        {userRole === 'super_admin' && (
+                        {(userRole === 'super_admin' || sig.ownerId === currentUserId) && (
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(sig)}

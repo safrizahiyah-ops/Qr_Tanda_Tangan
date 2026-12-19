@@ -426,46 +426,40 @@ export function QrGeneratorView({
                 </div>
               </div>
 
-              {userRole === 'super_admin' ? (
-                <div className="flex items-center gap-2 shrink-0">
-                  <input
-                    ref={logoInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={handleLogoFileChange}
-                    className="hidden"
-                  />
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleLogoFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingLogo}
+                  onClick={() => logoInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-900 bg-white border border-emerald-200 rounded-lg hover:bg-emerald-50 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {uploadingLogo
+                    ? 'Menyimpan...'
+                    : settings.institutionLogoUrl
+                    ? 'Ganti Logo'
+                    : 'Unggah Logo'}
+                </button>
+                {settings.institutionLogoUrl && (
                   <button
                     type="button"
                     disabled={uploadingLogo}
-                    onClick={() => logoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-900 bg-white border border-emerald-200 rounded-lg hover:bg-emerald-50 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    onClick={handleRemoveLogo}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                    title="Hapus logo"
                   >
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    {uploadingLogo
-                      ? 'Menyimpan...'
-                      : settings.institutionLogoUrl
-                      ? 'Ganti Logo'
-                      : 'Unggah Logo'}
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Hapus
                   </button>
-                  {settings.institutionLogoUrl && (
-                    <button
-                      type="button"
-                      disabled={uploadingLogo}
-                      onClick={handleRemoveLogo}
-                      className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 cursor-pointer"
-                      title="Hapus logo"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Hapus
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <span className="text-[11px] text-slate-400">
-                  Diatur oleh Super Admin
-                </span>
-              )}
+                )}
+              </div>
             </div>
 
             <div className="pt-3 border-t border-[#E7EEE9] flex flex-wrap items-center justify-between gap-3">
